@@ -270,318 +270,320 @@ class Bootstrapper(
     private fun isRobloxModified(context: Context): Boolean {
         val log = "Bootstrapper::isRobloxModified"
         val pkg = packageName ?: return false
-        
-        return try {
-        val source = File(
-            context.packageManager
-                .getApplicationInfo(pkg, 0)
-                .sourceDir
-        )
-
-        if (!source.exists()) return false
-
-        ZipFile(source).use { zip ->
-            val entries = Collections.list(zip.entries())
-
-            val hasLibs = entries.any { entry ->
-                entry.name.startsWith("lib/")
-            }
-
-            val hasArmeabiV7a = entries.any { entry ->
-                entry.name.startsWith("lib/armeabi-v7a/")
-            }
-
-            val modified = hasLibs && !hasArmeabiV7a
-
-            App.logger.writeLine(
-                log,
-                "hasLibs=$hasLibs | hasArmeabiV7a=$hasArmeabiV7a | modified=$modified"
-            )
-
-            if (modified) {
-                App.logger.writeLine(
-                    log,
-                    "Roblox modification detected: lib/ exists without lib/armeabi-v7a/"
-                )
-            } else {
-                App.logger.writeLine(
-                    log,
-                    "No Roblox modification detected"
-                )
-            }
-
-            modified
-        }
-    } catch (e: Exception) {
-        App.logger.writeLine(
-            log,
-            "Failed to check Roblox modification"
-        )
-        App.logger.writeException(log, e)
-        false
-    }
-
-    private fun applyChanges(): Boolean {
-        val log = "Bootstrapper::applyChanges"
 
         return try {
-            PrefsManager.setStatus(
-                App.config.data.discordSetOnlineStatus
+            val source = File(
+                context.packageManager
+                    .getApplicationInfo(pkg, 0)
+                    .sourceDir
             )
 
-            App.logger.writeLine(
-                log,
-                "Applying changes"
-            )
+            if (!source.exists()) return false
 
-            true
+            ZipFile(source).use { zip ->
+                val entries = Collections.list(zip.entries())
+
+                val hasLibs = entries.any { entry ->
+                    entry.name.startsWith("lib/")
+                }
+
+                val hasArmeabiV7a = entries.any { entry ->
+                    entry.name.startsWith("lib/armeabi-v7a/")
+                }
+
+                val modified = hasLibs && !hasArmeabiV7a
+
+                App.logger.writeLine(
+                    log,
+                    "hasLibs=$hasLibs | hasArmeabiV7a=$hasArmeabiV7a | modified=$modified"
+                )
+
+                if (modified) {
+                    App.logger.writeLine(
+                        log,
+                        "Roblox modification detected: lib/ exists without lib/armeabi-v7a/"
+                    )
+                } else {
+                    App.logger.writeLine(
+                        log,
+                        "No Roblox modification detected"
+                    )
+                }
+
+                modified
+            }
         } catch (e: Exception) {
             App.logger.writeLine(
                 log,
-                "Failed to apply changes"
+                "Failed to check Roblox modification"
             )
             App.logger.writeException(log, e)
-
-            App.appContext?.let { context ->
-                handler.post {
-                    closeDialog()
-
-                    Frontend.showExceptionDialog(
-                        App.savedFragmentActivity,
-                        getTextLocale(
-                            context,
-                            R.string.dialog_failed_to_apply_changes
-                        ),
-                        e
-                    )
-                }
-            }
-
             false
         }
     }
 
-    private fun launchRoblox(context: Context) {
-        val log = "Bootstrapper::launchRoblox"
-        val pkg = packageName
+        fun applyChanges(): Boolean {
+            val log = "Bootstrapper::applyChanges"
 
-        App.logger.writeLine(log, "launchRoblox(): called")
-
-        if (pkg.isNullOrEmpty()) {
-            App.logger.writeLine(
-                log,
-                "launchRoblox(): package name is empty"
-            )
-            return cleanup()
-        }
-
-        App.logger.writeLine(
-            log,
-            "launchRoblox(): package=$pkg"
-        )
-
-        val intent = try {
-            context.packageManager.getLaunchIntentForPackage(pkg)
-        } catch (e: Exception) {
-            App.logger.writeLine(
-                log,
-                "launchRoblox(): failed to get launch intent"
-            )
-            App.logger.writeException(log, e)
-            cleanup()
-            return
-        }
-
-        if (intent == null) {
-            App.logger.writeLine(
-                log,
-                "launchRoblox(): launch intent is null"
-            )
-            showNotInstalled(context)
-            return
-        }
-
-        if (context !is Activity) {
-            intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
-        }
-
-        handler.post {
-            App.logger.writeLine(
-                log,
-                "launchRoblox(): INSIDE handler.post"
-            )
-
-            try {
-                if (cancelled.get()) {
-                    App.logger.writeLine(
-                        log,
-                        "launchRoblox(): cancelled before launch"
-                    )
-                    return@post
-                }
-
-                closeDialog()
-
-                if (App.config.data.serverLocationIndicatorEnabled) {
-                    try {
-                        App.logger.writeLine(
-                            log,
-                            "launchRoblox(): starting CustomWatcher"
-                        )
-
-                        CustomWatcher.getInstance().run()
-
-                        App.logger.writeLine(
-                            log,
-                            "launchRoblox(): CustomWatcher started"
-                        )
-                    } catch (e: Exception) {
-                        App.logger.writeLine(
-                            log,
-                            "launchRoblox(): CustomWatcher failed"
-                        )
-                        App.logger.writeException(log, e)
-                    }
-                }
+            return try {
+                PrefsManager.setStatus(
+                    App.config.data.discordSetOnlineStatus
+                )
 
                 App.logger.writeLine(
                     log,
-                    "launchRoblox(): before startActivity"
+                    "Applying changes"
                 )
 
-                context.startActivity(intent)
-
-                App.logger.writeLine(
-                    log,
-                    "launchRoblox(): AFTER startActivity"
-                )
-
+                true
             } catch (e: Exception) {
                 App.logger.writeLine(
                     log,
-                    "launchRoblox(): startActivity FAILED"
+                    "Failed to apply changes"
                 )
                 App.logger.writeException(log, e)
 
-                runCatching {
-                    Frontend.showPlayerErrorDialog(
-                        App.savedFragmentActivity,
-                        e
-                    )
-                }.onFailure {
-                    App.logger.writeException(
-                        log,
-                        it as Exception?
-                    )
+                App.appContext?.let { context ->
+                    handler.post {
+                        closeDialog()
+
+                        Frontend.showExceptionDialog(
+                            App.savedFragmentActivity,
+                            getTextLocale(
+                                context,
+                                R.string.dialog_failed_to_apply_changes
+                            ),
+                            e
+                        )
+                    }
                 }
 
-            } finally {
+                false
+            }
+        }
+
+        private fun launchRoblox(context: Context) {
+            val log = "Bootstrapper::launchRoblox"
+            val pkg = packageName
+
+            App.logger.writeLine(log, "launchRoblox(): called")
+
+            if (pkg.isNullOrEmpty()) {
+                App.logger.writeLine(
+                    log,
+                    "launchRoblox(): package name is empty"
+                )
+                return cleanup()
+            }
+
+            App.logger.writeLine(
+                log,
+                "launchRoblox(): package=$pkg"
+            )
+
+            val intent = try {
+                context.packageManager.getLaunchIntentForPackage(pkg)
+            } catch (e: Exception) {
+                App.logger.writeLine(
+                    log,
+                    "launchRoblox(): failed to get launch intent"
+                )
+                App.logger.writeException(log, e)
                 cleanup()
+                return
             }
-        }
-    }
 
-    private fun showNotInstalled(context: Context) {
-        handler.post {
-            closeDialog()
-
-            Frontend.showMessageBox(
-                App.savedFragmentActivity,
-                getTextLocale(
-                    context,
-                    R.string.dialog_not_installed
+            if (intent == null) {
+                App.logger.writeLine(
+                    log,
+                    "launchRoblox(): launch intent is null"
                 )
-            )
-        }
-    }
-
-    private fun showModifiedWarning(context: Context) {
-        handler.post {
-            closeDialog()
-
-            Frontend.showMessageBox(
-                App.savedFragmentActivity,
-                getTextLocale(
-                    context,
-                    R.string.dialog_modded_roblox_warning
-                )
-            )
-        }
-    }
-
-    private fun updateStatus(
-        resId: Int,
-        progress: String
-    ) {
-        handler.post {
-            if (cancelled.get()) return@post
-
-            dialog?.let {
-                it.updateStatus(resId, progress)
-                it.setProgress(progress)
+                showNotInstalled(context)
+                return
             }
-        }
-    }
 
-    private fun simulateProgress(
-        start: Int,
-        end: Int,
-    ) {
-        if (cancelled.get()) return
-
-        val delay = 1000L / (end - start).coerceAtLeast(1)
-        for (progress in start..end) {
-            if (cancelled.get()) break
+            if (context !is Activity) {
+                intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+            }
 
             handler.post {
-                if (!cancelled.get()) {
-                    dialog?.setProgress("$progress%")
+                App.logger.writeLine(
+                    log,
+                    "launchRoblox(): INSIDE handler.post"
+                )
+
+                try {
+                    if (cancelled.get()) {
+                        App.logger.writeLine(
+                            log,
+                            "launchRoblox(): cancelled before launch"
+                        )
+                        return@post
+                    }
+
+                    closeDialog()
+
+                    if (App.config.data.serverLocationIndicatorEnabled) {
+                        try {
+                            App.logger.writeLine(
+                                log,
+                                "launchRoblox(): starting CustomWatcher"
+                            )
+
+                            CustomWatcher.getInstance().run()
+
+                            App.logger.writeLine(
+                                log,
+                                "launchRoblox(): CustomWatcher started"
+                            )
+                        } catch (e: Exception) {
+                            App.logger.writeLine(
+                                log,
+                                "launchRoblox(): CustomWatcher failed"
+                            )
+                            App.logger.writeException(log, e)
+                        }
+                    }
+
+                    App.logger.writeLine(
+                        log,
+                        "launchRoblox(): before startActivity"
+                    )
+
+                    context.startActivity(intent)
+
+                    App.logger.writeLine(
+                        log,
+                        "launchRoblox(): AFTER startActivity"
+                    )
+
+                } catch (e: Exception) {
+                    App.logger.writeLine(
+                        log,
+                        "launchRoblox(): startActivity FAILED"
+                    )
+                    App.logger.writeException(log, e)
+
+                    runCatching {
+                        Frontend.showPlayerErrorDialog(
+                            App.savedFragmentActivity,
+                            e
+                        )
+                    }.onFailure {
+                        App.logger.writeException(
+                            log,
+                            it as Exception?
+                        )
+                    }
+
+                } finally {
+                    cleanup()
                 }
             }
-
-            safeSleep(delay)
         }
-    }
 
-    private fun safeSleep(ms: Long) {
-        try {
-            Thread.sleep(ms)
-        } catch (_: InterruptedException) {
-            Thread.currentThread().interrupt()
-        }
-    }
-
-    private fun closeDialog() {
-        if (Looper.myLooper() == Looper.getMainLooper()) {
-            dialog?.close()
-            dialog = null
-        } else {
+        private fun showNotInstalled(context: Context) {
             handler.post {
+                closeDialog()
+
+                Frontend.showMessageBox(
+                    App.savedFragmentActivity,
+                    getTextLocale(
+                        context,
+                        R.string.dialog_not_installed
+                    )
+                )
+            }
+        }
+
+        private fun showModifiedWarning(context: Context) {
+            handler.post {
+                closeDialog()
+
+                Frontend.showMessageBox(
+                    App.savedFragmentActivity,
+                    getTextLocale(
+                        context,
+                        R.string.dialog_modded_roblox_warning
+                    )
+                )
+            }
+        }
+
+        private fun updateStatus(
+            resId: Int,
+            progress: String
+        ) {
+            handler.post {
+                if (cancelled.get()) return@post
+
+                dialog?.let {
+                    it.updateStatus(resId, progress)
+                    it.setProgress(progress)
+                }
+            }
+        }
+
+        private fun simulateProgress(
+            start: Int,
+            end: Int,
+        ) {
+            if (cancelled.get()) return
+
+            val delay = 1000L / (end - start).coerceAtLeast(1)
+            for (progress in start..end) {
+                if (cancelled.get()) break
+
+                handler.post {
+                    if (!cancelled.get()) {
+                        dialog?.setProgress("$progress%")
+                    }
+                }
+
+                safeSleep(delay)
+            }
+        }
+
+        private fun safeSleep(ms: Long) {
+            try {
+                Thread.sleep(ms)
+            } catch (_: InterruptedException) {
+                Thread.currentThread().interrupt()
+            }
+        }
+
+        private fun closeDialog() {
+            if (Looper.myLooper() == Looper.getMainLooper()) {
                 dialog?.close()
                 dialog = null
+            } else {
+                handler.post {
+                    dialog?.close()
+                    dialog = null
+                }
             }
         }
-    }
 
-    private fun cleanup() {
-        handler.removeCallbacksAndMessages(null)
-        closeDialog()
+        private fun cleanup() {
+            handler.removeCallbacksAndMessages(null)
+            closeDialog()
 
-        fragmentManager = null
-        packageName = null
+            fragmentManager = null
+            packageName = null
 
-        if (App.bootstrapper === this) {
-            App.bootstrapper = null
+            if (App.bootstrapper === this) {
+                App.bootstrapper = null
+            }
+        }
+
+        private fun getTextLocale(
+            context: Context,
+            resId: Int
+        ): String {
+            return ResourceManagerEx.getStringOrEmpty(
+                context,
+                resId
+            )
         }
     }
 
-    private fun getTextLocale(
-        context: Context,
-        resId: Int
-    ): String {
-        return ResourceManagerEx.getStringOrEmpty(
-            context,
-            resId
-        )
-    }
-}
