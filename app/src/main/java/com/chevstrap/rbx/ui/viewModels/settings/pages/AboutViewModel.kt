@@ -36,7 +36,7 @@ class AboutViewModel {
     fun bsPage() {
         GlobalViewModel.openWebpage(
             App.appContext,
-            "https://github.com/bloxstraplabs/bloxstrap/tree/main/Bloxstrap"
+            "https://github.com/selvoxel/corestrap"
         )
     }
 }
