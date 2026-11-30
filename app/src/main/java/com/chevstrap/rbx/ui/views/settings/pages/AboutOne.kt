@@ -120,7 +120,7 @@ object AboutOne {
         parentLayout: LinearLayout?
     ) {
         uiHelpers.addButton(
-            "Bloxstrap",
+            "Corestrap",
             ResourceManagerEx.getStringOrEmpty(
                 App.appContext,
                 R.string.about_special_thanks_bloxstrap_contributors_desc_title
