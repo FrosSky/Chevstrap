@@ -19,7 +19,7 @@ android {
         targetSdk = 37
 
         versionCode = 1
-        versionName = "2.0"
+        versionName = "2.1"
     }
 
     //buildFeatures {
