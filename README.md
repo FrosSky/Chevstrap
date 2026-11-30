@@ -15,7 +15,7 @@
 [![Stars][badge-repo-stars]][repo-stargazer]
 [![Discord][badge-discord]][discord-invite]
 
-Chevstrap is a third-party Android launcher for Roblox, specifically designed for Android and based on [Bloxstrap](https://github.com/bloxstraplabs/bloxstrap).
+Chevstrap is a third-party Android launcher for Roblox, specifically designed for Android and based on [Corestrap](https://github.com/bloxstraplabs/bloxstrap).
 
 Would you like to join our community server?
 [Discord Server](https://discord.gg/2UcmM842h4)
